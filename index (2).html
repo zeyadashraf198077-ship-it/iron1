@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iron - آيرون</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #030710;
+            color: #e0f7ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow: hidden;
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .key-bar {
+            position: fixed;
+            top: 10px;
+            display: flex;
+            gap: 6px;
+            width: 90%;
+            max-width: 380px;
+            z-index: 10;
+            opacity: 0.7;
+            transition: opacity 0.3s;
+        }
+        .key-bar:hover, .key-bar:focus-within { opacity: 1; }
+        .key-bar input {
+            flex: 1;
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid #00e5ff44;
+            background: #0b1629;
+            color: #fff;
+            font-size: 12px;
+            outline: none;
+            direction: ltr;
+        }
+        .key-bar button {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: none;
+            background: #00b8d4;
+            color: #030710;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .hidden { display: none !important; }
+
+        /* شاشة العيون */
+        .face-screen {
+            width: 100%;
+            max-width: 420px;
+            height: 260px;
+            background: #000000;
+            border: 4px solid #00e5ff;
+            border-radius: 36px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 40px rgba(0, 229, 255, 0.2);
+            transition: border-color 0.4s, box-shadow 0.4s;
+            position: relative;
+        }
+
+        .eyes {
+            display: flex;
+            gap: 55px;
+            align-items: center;
+            position: relative;
+        }
+
+        .eye-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .eye {
+            width: 75px;
+            height: 75px;
+            background: #00e5ff;
+            border-radius: 20px;
+            box-shadow: 0 0 25px #00e5ff;
+            transition: all 0.3s ease;
+            animation: blink 4.5s infinite;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* الدخان (مخفي في الحالات العادية) */
+        .smoke {
+            position: absolute;
+            top: -15px;
+            width: 24px;
+            height: 24px;
+            background: radial-gradient(circle, rgba(255,255,255,0.85) 0%, rgba(180,180,180,0.4) 60%, transparent 100%);
+            border-radius: 50%;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .smoke.s2 {
+            width: 18px;
+            height: 18px;
+            left: 10px;
+        }
+        .smoke.s3 {
+            width: 20px;
+            height: 20px;
+            right: 8px;
+        }
+
+        /* مستنية تناديها باسمها */
+        .face-screen.standby {
+            border-color: #006680;
+            box-shadow: 0 0 20px rgba(0, 102, 128, 0.2);
+        }
+        .face-screen.standby .eye {
+            height: 30px;
+            border-radius: 12px;
+            background: #00aacc;
+            box-shadow: 0 0 12px #00aacc;
+            animation: breathe 3s infinite alternate;
+        }
+
+        /* صاحية وبتسمعك */
+        .face-screen.listening {
+            border-color: #00ffaa;
+            box-shadow: 0 0 40px rgba(0, 255, 170, 0.4);
+        }
+        .face-screen.listening .eye {
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            background: #00ffaa;
+            box-shadow: 0 0 30px #00ffaa;
+            animation: pulse 0.7s infinite alternate;
+        }
+
+        /* بتفكر */
+        .face-screen.thinking {
+            border-color: #ffea00;
+            box-shadow: 0 0 40px rgba(255, 234, 0, 0.35);
+        }
+        .face-screen.thinking .eye {
+            height: 18px;
+            border-radius: 10px;
+            background: #ffea00;
+            box-shadow: 0 0 20px #ffea00;
+            animation: none;
+        }
+
+        /* بتتكلم (عادي) */
+        .face-screen.speaking {
+            border-color: #00e5ff;
+            box-shadow: 0 0 45px rgba(0, 229, 255, 0.5);
+        }
+        .face-screen.speaking .eye {
+            animation: talk 0.3s infinite alternate;
+            background: #00e5ff;
+        }
+
+        /* مبسوطة أو مكسوفة (بينك فقط) */
+        .face-screen.pink {
+            border-color: #ff66b2;
+            box-shadow: 0 0 55px rgba(255, 102, 178, 0.7);
+        }
+        .face-screen.pink .eye {
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff85c0, #ff4da6);
+            box-shadow: 0 0 35px #ff66b2, 0 0 15px #ffb3d9;
+            animation: shyPulse 0.65s infinite alternate;
+        }
+
+        /* مضايقة أو متعصبة (أحمر + حواجب غاضبة + دخان + هزة) */
+        .face-screen.angry {
+            border-color: #ff1744;
+            box-shadow: 0 0 60px rgba(255, 23, 68, 0.8);
+            animation: shake 0.35s infinite;
+        }
+        .face-screen.angry .eye {
+            width: 78px;
+            height: 55px;
+            background: #ff1744;
+            box-shadow: 0 0 35px #ff1744;
+            border-radius: 10px 10px 26px 26px;
+            animation: none;
+        }
+        /* ميلان العيون للغضب */
+        .face-screen.angry .eye-wrapper:first-child .eye {
+            transform: rotate(16deg);
+        }
+        .face-screen.angry .eye-wrapper:last-child .eye {
+            transform: rotate(-16deg);
+        }
+
+        /* تشغيل أنيميشن الدخان عند الغضب */
+        .face-screen.angry .smoke.s1 {
+            animation: smokeRise 1.1s infinite ease-out;
+        }
+        .face-screen.angry .smoke.s2 {
+            animation: smokeRise 1.3s 0.35s infinite ease-out;
+        }
+        .face-screen.angry .smoke.s3 {
+            animation: smokeRise 1.2s 0.7s infinite ease-out;
+        }
+
+        @keyframes blink {
+            0%, 92%, 100% { transform: scaleY(1); }
+            96% { transform: scaleY(0.1); }
+        }
+        @keyframes breathe {
+            from { opacity: 0.6; height: 26px; }
+            to { opacity: 1; height: 34px; }
+        }
+        @keyframes pulse {
+            from { transform: scale(0.95); }
+            to { transform: scale(1.08); }
+        }
+        @keyframes talk {
+            from { height: 48px; border-radius: 16px; }
+            to { height: 78px; border-radius: 26px; }
+        }
+        @keyframes shyPulse {
+            from { transform: scale(0.94); filter: brightness(1); }
+            to { transform: scale(1.1); filter: brightness(1.25); }
+        }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px); }
+            25% { transform: translate(-2px, 0px); }
+            50% { transform: translate(2px, -1px); }
+            75% { transform: translate(-1px, 2px); }
+            100% { transform: translate(1px, -1px); }
+        }
+        @keyframes smokeRise {
+            0% {
+                transform: translateY(0) scale(0.7);
+                opacity: 0.9;
+            }
+            60% {
+                opacity: 0.55;
+            }
+            100% {
+                transform: translateY(-95px) scale(2.2);
+                opacity: 0;
+            }
+        }
+
+        .status {
+            margin-top: 22px;
+            font-size: 17px;
+            color: #80d8ff;
+            text-align: center;
+            min-height: 28px;
+        }
+
+        .subtitle {
+            margin-top: 12px;
+            font-size: 15px;
+            color: #e0f7ff;
+            text-align: center;
+            max-width: 90%;
+            min-height: 24px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body onclick="activateRobot()">
+
+    <div class="key-bar" id="keyBar" onclick="event.stopPropagation()">
+        <input type="password" id="apiKey" placeholder="حط Gemini API Key هنا...">
+        <button onclick="saveKey()">حفظ</button>
+    </div>
+
+    <div class="face-screen standby" id="face">
+        <div class="eyes">
+            <div class="eye-wrapper">
+                <div class="smoke s1"></div>
+                <div class="smoke s2"></div>
+                <div class="smoke s3"></div>
+                <div class="eye"></div>
+            </div>
+            <div class="eye-wrapper">
+                <div class="smoke s1"></div>
+                <div class="smoke s2"></div>
+                <div class="smoke s3"></div>
+                <div class="eye"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="status" id="status">المس الشاشة مرة واحدة لتشغيل آيرون...</div>
+    <div class="subtitle" id="subtitle"></div>
+
+    <script>
+        // ==========================================
+        // غيّر الاسم هنا بس لأي اسم تحبه مستقبلاً!
+        // ==========================================
+        const ROBOT_NAME = "آيرون";
+        const WAKE_WORDS = ["آيرون", "ايرون", "يا آيرون", "يا ايرون", "أيرون", "iron"];
+
+        // كلام حلو يخليها مبسوطة أو مكسوفة (بينك)
+        const SWEET_WORDS = [
+            "حلو", "حلوة", "جميل", "جميلة", "قمر", "عسل", "كيوت",
+            "شاطر", "شاطرة", "برافو", "بحبك", "حبيبي", "حبيبتي",
+            "تسلم", "تسلمي", "شكرا", "شكراً", "ذكية", "ذكي",
+            "ممتاز", "ممتازة", "تحفة", "وحشتيني", "وحشتني", "جامد", "جامدة", "أميرة", "روعة",
+            "لذيذ", "لذيذة", "مبسوط منك", "فرحان بيك", "عسولة", "love", "cute"
+        ];
+
+        // كلام يضايقها أو يعصبها (أحمر + دخان)
+        const ANGRY_WORDS = [
+            "غبية", "غبي", "وحشة", "وحش", "رخمة", "رخم", "بايخة", "بايخ",
+            "دمك تقيل", "اسكتي", "اسكت", "مش بحبك", "مزعجة", "مزعج",
+            "فاشلة", "فاشل", "بكرهك", "عبيطة", "عبيط", "زعلان منك",
+            "مجنونة", "مش حلو", "مش حلوة", "هكسرك", "ارميكي", "هقفل", "زفت", "stupid", "hate", "shut up"
+        ];
+
+        const face = document.getElementById('face');
+        const statusEl = document.getElementById('status');
+        const subtitleEl = document.getElementById('subtitle');
+        const apiKeyInput = document.getElementById('apiKey');
+        const keyBar = document.getElementById('keyBar');
+
+        document.title = ROBOT_NAME;
+        statusEl.textContent = `المس الشاشة مرة واحدة لتشغيل ${ROBOT_NAME}...`;
+
+        const savedKey = localStorage.getItem('iron_gemini_key');
+        if (savedKey) {
+            apiKeyInput.value = savedKey;
+            keyBar.classList.add('hidden');
+        }
+
+        function saveKey() {
+            const key = apiKeyInput.value.trim();
+            if (!key) return;
+            localStorage.setItem('iron_gemini_key', key);
+            keyBar.classList.add('hidden');
+            statusEl.textContent = 'تم حفظ المفتاح! المس الشاشة للتشغيل.';
+        }
+
+        function setFace(mode, text) {
+            face.className = 'face-screen ' + mode;
+            if (text !== undefined) statusEl.textContent = text;
+        }
+
+        // توحيد الحروف وتقسيم الكلام علشان نقارن الكلمة كاملة
+        function normalize(t) {
+            const words = t.toLowerCase()
+                .replace(/[\u064B-\u0652]/g, '')
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/[^\p{L}\p{N}]+/gu, ' ')
+                .trim();
+            return ` ${words} `;
+        }
+
+        function detectMood(text) {
+            const said = normalize(text);
+            const has = list => list.some(word => said.includes(normalize(word)));
+            if (has(ANGRY_WORDS)) return 'angry';
+            if (has(SWEET_WORDS)) return 'pink';
+            return 'normal';
+        }
+
+        // اختيار صوت بنت تلقائياً
+        let selectedVoice = null;
+        function loadFemaleVoice() {
+            const voices = window.speechSynthesis.getVoices();
+            if (!voices.length) return;
+            const arabicVoices = voices.filter(v => v.lang.startsWith('ar'));
+            const femaleKeywords = ['female', 'woman', 'fatima', 'salma', 'mariam', 'hoda', 'zeina', 'laila', 'amina', 'sara', 'nour', 'zahra', 'zariyah'];
+            selectedVoice = arabicVoices.find(v =>
+                femaleKeywords.some(k => v.name.toLowerCase().includes(k))
+            ) || arabicVoices[0] || null;
+        }
+        window.speechSynthesis.onvoiceschanged = loadFemaleVoice;
+        loadFemaleVoice();
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let isStarted = false;
+        let isAwake = false;
+        let isBusy = false;
+
+        function activateRobot() {
+            if (isStarted) return;
+            const key = localStorage.getItem('iron_gemini_key') || apiKeyInput.value.trim();
+            if (!key) {
+                keyBar.classList.remove('hidden');
+                statusEl.textContent = 'حط الـ Gemini API Key فوق واضغط حفظ الأول!';
+                return;
+            }
+            if (!SpeechRecognition) {
+                statusEl.textContent = 'افتح الرابط من متصفح Chrome عشان المايك يشتغل.';
+                return;
+            }
+            loadFemaleVoice();
+            isStarted = true;
+            startRecognition();
+        }
+
+        function startRecognition() {
+            if (recognition) {
+                try { recognition.abort(); } catch (e) {}
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'ar-EG';
+            recognition.continuous = true;
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                if (!isBusy) {
+                    if (isAwake) {
+                        setFace('listening', 'أيوة يا زياد، سامعاك...');
+                    } else {
+                        setFace('standby', `قول "${ROBOT_NAME}" عشان أبدأ أتكلم معاك`);
+                    }
+                }
+            };
+
+            recognition.onresult = (event) => {
+                if (isBusy) return;
+                const last = event.results.length - 1;
+                const transcript = event.results[last][0].transcript.trim();
+                const lowerText = transcript.toLowerCase();
+
+                if (!isAwake) {
+                    const heardWakeWord = WAKE_WORDS.some(word => lowerText.includes(word.toLowerCase()));
+                    if (heardWakeWord) {
+                        isAwake = true;
+                        subtitleEl.textContent = '';
+
+                        let cleaned = transcript;
+                        WAKE_WORDS.forEach(w => {
+                            cleaned = cleaned.replace(new RegExp(w, 'gi'), '');
+                        });
+                        cleaned = cleaned.trim();
+
+                        if (cleaned.length < 2) {
+                            setFace('listening', 'أيوة يا زياد، سامعاك!');
+                            speak('أيوة يا زياد، سامعاك!', true, 'normal');
+                        } else {
+                            askGemini(cleaned);
+                        }
+                    }
+                } else {
+                    askGemini(transcript);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                if (event.error === 'not-allowed') {
+                    statusEl.textContent = 'اسمح بالمايك للموقع من إعدادات المتصفح.';
+                    isStarted = false;
+                }
+            };
+
+            recognition.onend = () => {
+                if (isStarted && !isBusy) {
+                    setTimeout(() => {
+                        try { recognition.start(); } catch (e) {}
+                    }, 300);
+                }
+            };
+
+            try { recognition.start(); } catch (e) {}
+        }
+
+        async function askGemini(userText) {
+            isBusy = true;
+            try { recognition.stop(); } catch (e) {}
+            const apiKey = localStorage.getItem('iron_gemini_key') || apiKeyInput.value.trim();
+
+            const mood = detectMood(userText);
+
+            if (mood === 'pink') {
+                setFace('pink', 'يااااه، كسفتني بكلامك الحلو! 💗');
+            } else if (mood === 'angry') {
+                setFace('angry', 'أنا اتعصبت من كلامك ده!! 😡💨');
+            } else {
+                setFace('thinking', 'بفكر...');
+            }
+            subtitleEl.textContent = `أنت: ${userText}`;
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent`;
+                let promptText = `أنتِ روبوتة ذكية ولطيفة بصوت بنت اسمك ${ROBOT_NAME}. صنعك زياد. ردي باختصار وود وباللهجة المصرية العامية بصيغة المؤنث. كلام زياد: ${userText}`;
+
+                if (mood === 'pink') {
+                    promptText = `أنتِ روبوتة ذكية ولطيفة جداً بصوت بنت اسمك ${ROBOT_NAME}. صنعك زياد. زياد لسه قالك كلام حلو، ردي عليه بفرحة وكسوف ولطافة وباللهجة المصرية العامية وباختصار شديد: ${userText}`;
+                } else if (mood === 'angry') {
+                    promptText = `أنتِ روبوتة ذكية وحساسة بصوت بنت اسمك ${ROBOT_NAME}. صنعك زياد. زياد لسه قالك كلام ضايقك وعصبك، ردي عليه بعتاب وعصبية خفيفة ودلع وباللهجة المصرية العامية وباختصار شديد: ${userText}`;
+                }
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: promptText }] }]
+                    })
+                });
+
+                const data = await response.json();
+                if (data.error) throw new Error(data.error.message);
+
+                const reply = data.candidates[0].content.parts[0].text;
+                subtitleEl.textContent = reply;
+                speak(reply, false, mood);
+
+            } catch (err) {
+                isBusy = false;
+                isAwake = false;
+                setFace('standby', 'حصل خطأ: ' + err.message);
+                startRecognition();
+            }
+        }
+
+        function speak(text, stayAwakeAfter, mood) {
+            isBusy = true;
+            try { recognition.stop(); } catch (e) {}
+
+            if (!('speechSynthesis' in window)) {
+                isBusy = false;
+                isAwake = stayAwakeAfter;
+                startRecognition();
+                return;
+            }
+
+            window.speechSynthesis.cancel();
+            const cleanText = text.replace(/[*#_`]/g, '');
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = 'ar-EG';
+
+            if (selectedVoice) utterance.voice = selectedVoice;
+            if (mood === 'pink') {
+                utterance.pitch = 1.55;
+                utterance.rate = 1.02;
+            } else if (mood === 'angry') {
+                utterance.pitch = 1.25;
+                utterance.rate = 1.15;
+            } else {
+                utterance.pitch = 1.4;
+                utterance.rate = 1.02;
+            }
+
+            utterance.onstart = () => {
+                if (mood === 'pink') {
+                    setFace('pink', `${ROBOT_NAME} مبسوطة ومكسوفة 💗`);
+                } else if (mood === 'angry') {
+                    setFace('angry', `${ROBOT_NAME} متعصبة منك! 😡💨`);
+                } else {
+                    setFace('speaking', `${ROBOT_NAME} بتتكلم...`);
+                }
+            };
+
+            utterance.onend = () => {
+                isBusy = false;
+                isAwake = stayAwakeAfter;
+                startRecognition();
+            };
+
+            utterance.onerror = () => {
+                isBusy = false;
+                isAwake = false;
+                startRecognition();
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+    </script>
+</body>
+</html>
